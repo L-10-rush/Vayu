@@ -1,0 +1,20 @@
+"""Maps to `profiles` — 1:1 extension of Supabase auth.users."""
+import uuid
+from datetime import datetime
+
+from sqlalchemy import String, DateTime, func
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+class Profile(Base):
+    __tablename__ = "profiles"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    display_name: Mapped[str | None] = mapped_column(String)
+    home_city: Mapped[str | None] = mapped_column(String)
+    pollution_sensitivity: Mapped[str] = mapped_column(String, default="normal")
+    preferred_units: Mapped[str] = mapped_column(String, default="metric")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: Vayu API
+  version: 0.1.0
+  description: >
+    Contract-first spec for Sprint 0. Flutter, FastAPI, and the ML pipeline
+    all build against this file (with mocked/fixture responses) before any
+    real integration exists, so the three workstreams can proceed in
+    parallel. Keep this in sync with backend/app/schemas/*.py by hand until
+    a generator (e.g. fastapi's own openapi.json export) replaces it.
+servers:
+  - url: /api/v1
+tags:
+  - name: routes
+  - name: aqi
+  - name: users
+  - name: predictions
+
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200":
+          description: OK
+
+  /routes/compute:
+    post:
+      tags: [routes]
+      summary: Compute fastest/cleanest/balanced route options
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteComputeRequest"
+      responses:
+        "200":
+          description: Route options
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteComputeResponse"
+
+  /aqi/current:
+    get:
+      tags: [aqi]
+      summary: Current AQI near a point
+      parameters:
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lon, in: query, required: true, schema: { type: number } }
+        - { name: radius_m, in: query, schema: { type: integer, default: 2000 } }
+      responses:
+        "200":
+          description: Current AQI reading (measured or interpolated)
+
+  /aqi/grid:
+    get:
+      tags: [aqi]
+      summary: Gridded AQI (H3 cells) within a bounding box, for map overlay
+      parameters:
+        - { name: min_lat, in: query, required: true, schema: { type: number } }
+        - { name: min_lon, in: query, required: true, schema: { type: number } }
+        - { name: max_lat, in: query, required: true, schema: { type: number } }
+        - { name: max_lon, in: query, required: true, schema: { type: number } }
+      responses:
+        "200":
+          description: Array of H3 cells with AQI values
+
+  /aqi/stations:
+    get:
+      tags: [aqi]
+      summary: List monitoring stations
+      parameters:
+        - { name: city, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Station list
+
+  /users/me:
+    get:
+      tags: [users]
+      summary: Current user's profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Profile
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    LatLon:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat: { type: number }
+        lon: { type: number }
+
+    RouteComputeRequest:
+      type: object
+      required: [origin, destination]
+      properties:
+        origin: { $ref: "#/components/schemas/LatLon" }
+        destination: { $ref: "#/components/schemas/LatLon" }
+        optimize_for:
+          type: string
+          enum: [fastest, cleanest, balanced]
+          default: fastest
+        mode:
+          type: string
+          default: run
+        depart_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    RouteOption:
+      type: object
+      properties:
+        route_id: { type: string }
+        route_type: { type: string }
+        geometry: { type: object, description: "GeoJSON LineString" }
+        distance_m: { type: number }
+        duration_s: { type: number }
+        avg_aqi_exposure: { type: number, nullable: true }
+
+    RouteComputeResponse:
+      type: object
+      properties:
+        options:
+          type: array
+          items: { $ref: "#/components/schemas/RouteOption" }
+        cleanest_vs_fastest_delta_pct: { type: number, nullable: true }

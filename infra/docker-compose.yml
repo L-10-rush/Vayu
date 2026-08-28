@@ -1,0 +1,53 @@
+# Local dev only. Staging/prod use Supabase (Postgres+PostGIS+TimescaleDB)
+# and Upstash (Redis) managed services — this compose file exists so
+# Sprint 0-2 work doesn't depend on either being provisioned yet.
+version: "3.9"
+
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg15-latest  # ships PostGIS + TimescaleDB
+    environment:
+      POSTGRES_DB: vayu
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/home/postgres/pgdata/data
+      - ./supabase/migrations:/docker-entrypoint-initdb.d
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  graphhopper:
+    image: israelhikingmap/graphhopper:latest
+    ports:
+      - "8989:8989"
+    volumes:
+      - ./graphhopper:/data
+    environment:
+      - JAVA_OPTS=-Xmx4g -Xms1g
+    command: ["-c", "/data/config.yml", "--host", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8989/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    # TODO: point at a downloaded .osm.pbf for the validation city (Chennai)
+    #       and mount custom_weighting.yml once Sprint 6 work starts
+
+  backend:
+    build: ../backend
+    env_file: ../backend/.env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+      - graphhopper
+
+volumes:
+  pgdata:

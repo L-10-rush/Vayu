@@ -1,0 +1,39 @@
+# Placeholder for the runtime custom weighting model referenced in
+# docs/ARCHITECTURE.md (GraphHopper Integration). Sprint 1 ships without
+# this file (pure 'fastest' profile); Sprint 6 populates area rules here
+# once aqi_predictions has enough coverage to penalize high-PM2.5 edges.
+
+graphhopper:
+  datareader.file: /data/southern-zone-260817.osm.pbf
+  graph.location: /data/graph-cache
+
+  graph.encoded_values: road_class, road_environment, max_speed, foot_access, foot_priority, foot_average_speed, surface
+
+  profiles:
+    - name: foot
+      custom_model:
+        priority:
+          - if: foot_access == false
+            multiply_by: 0
+        speed:
+          - if: true
+            limit_to: foot_average_speed
+
+  profiles_ch:
+    - foot
+
+  # Runners will query fast; CH keeps latency low for foot even without traffic-time weighting
+  # routing.ch.disabling_allowed: true
+
+  # Import
+  import.osm.ignored_highways: motorway,motorway_link,trunk,trunk_link
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: 0.0.0.0
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: 0.0.0.0

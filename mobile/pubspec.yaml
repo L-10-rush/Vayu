@@ -1,0 +1,29 @@
+name: vayu
+description: "Air quality-aware route optimization for runners."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.5.1     # state management, per architecture doc
+  flutter_map: ^7.0.2          # map rendering
+  latlong2: ^0.9.1             # LatLng type used by flutter_map
+  http: ^1.2.2                 # simple REST client for /api/v1 calls
+  cupertino_icons: ^1.0.6
+  vector_map_tiles: ^8.0.0            # vector tile rendering layer for flutter_map
+  vector_map_tiles_pmtiles: ^1.1.0    # PMTiles source support (online URL or local file)
+  connectivity_plus: ^6.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/maps/chennai.pmtiles

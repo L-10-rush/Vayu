@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# Env
+.env
+
+# ML artifacts
+ml-pipeline/models/*.pkl
+ml-pipeline/models/*.joblib
+ml-pipeline/notebooks/.ipynb_checkpoints/
+
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+
+# OS
+.DS_Store
+
+infra/graphhopper/*.osm.pbf
+infra/graphhopper/graph-cache/
+infra/graphhopper/default-gh/
+infra/graphhopper/tmp/
